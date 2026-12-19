@@ -9,6 +9,68 @@ work. Designed for FreeBSD and SSH, with Linux, macOS and Windows build support.
 This independent frontend runs the separately installed **`makemkvcon` engine**.
 MakeMKV is not included. Full MakeMKV GUI parity remains a product goal.
 
+## Installation
+
+You need the separately installed MakeMKV engine (`makemkvcon`) in every case;
+see [Install MakeMKV](#install-makemkv) below.
+
+### With Go
+
+If you have Go 1.25 or newer, this is the simplest way on every platform:
+
+```sh
+go install github.com/madarlevi/makemkv-tui/cmd/makemkv-tui@latest
+```
+
+The executable lands in `$(go env GOPATH)/bin` (on Windows
+`%USERPROFILE%\go\bin`); add that folder to PATH if `makemkv-tui` is not found.
+
+### Prebuilt binary
+
+Download the archive for your system from the
+[latest release](https://github.com/madarlevi/makemkv-tui/releases/latest):
+
+| System | Archive |
+| --- | --- |
+| Windows x64 | `makemkv-tui-vX.Y.Z-windows-amd64.zip` |
+| Linux x64 | `makemkv-tui-vX.Y.Z-linux-amd64.tar.gz` |
+| macOS Apple Silicon | `makemkv-tui-vX.Y.Z-darwin-arm64.tar.gz` |
+| macOS Intel | `makemkv-tui-vX.Y.Z-darwin-amd64.tar.gz` |
+| FreeBSD x64 | `makemkv-tui-vX.Y.Z-freebsd-amd64.tar.gz` |
+
+Each archive holds the single `makemkv-tui` executable plus its license files.
+Put the executable in a folder on PATH, for example:
+
+```sh
+# Linux / macOS (FreeBSD: use `fetch -o - URL` instead of `curl -fsSL URL`)
+v=v0.2.0; os=linux-amd64          # or darwin-arm64, darwin-amd64, freebsd-amd64
+curl -fsSL "https://github.com/madarlevi/makemkv-tui/releases/download/$v/makemkv-tui-$v-$os.tar.gz" | tar -xz makemkv-tui
+mkdir -p ~/.local/bin && mv makemkv-tui ~/.local/bin/
+makemkv-tui --version
+```
+
+```powershell
+# Windows (PowerShell)
+$v = 'v0.2.0'; $dir = "$env:LOCALAPPDATA\Programs\makemkv-tui"
+Invoke-WebRequest "https://github.com/madarlevi/makemkv-tui/releases/download/$v/makemkv-tui-$v-windows-amd64.zip" -OutFile "$env:TEMP\makemkv-tui.zip"
+Expand-Archive "$env:TEMP\makemkv-tui.zip" $dir -Force
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$dir", 'User')
+# open a new terminal, then:
+makemkv-tui --version
+```
+
+The binaries are not code-signed or notarized, so Windows SmartScreen or macOS
+Gatekeeper may ask for confirmation on first run. To check downloads against
+`SHA256SUMS.txt`, see [Verifying release downloads](#verifying-release-downloads).
+
+### Install MakeMKV
+
+makemkv-tui is only a frontend: it runs `makemkvcon` (`makemkvcon.exe` on Windows),
+which must be on PATH. Install MakeMKV using its
+[official instructions](https://www.makemkv.com/download/); on FreeBSD use the
+`multimedia/makemkv` port. Check that `makemkvcon --help` works on its own before
+starting the TUI. MakeMKV has its own license and usage requirements.
+
 ## Features
 
 - Resizable, keyboard-driven, expandable title and stream hierarchy.
@@ -53,100 +115,6 @@ comfortable. No graphical desktop is needed.
 Sources must be readable; output, state and preferences directories must be
 writable. Allow up to **three copies of the current title** for safe-copy
 publication on FreeBSD/Windows, in addition to previously completed outputs.
-
-## Installation
-
-The v0.2.0 workflow builds FreeBSD amd64, Linux amd64, Windows amd64, macOS amd64
-and macOS arm64. **Run the download commands only after Actions has published the
-v0.2.0 tag.** These expected asset names are a workflow contract, not a claim
-that an unreleased asset already exists. [Releases](https://github.com/madarlevi/makemkv-tui/releases).
-
-Each archive contains the frontend, README, MIT LICENSE, third-party notices and
-BUILDINFO.json. Keep the notices when redistributing. MakeMKV is never bundled.
-
-### FreeBSD
-
-```sh
-version=v0.2.0
-archive=makemkv-tui-${version}-freebsd-amd64.tar.gz
-base=https://github.com/madarlevi/makemkv-tui/releases/download/${version}
-fetch "${base}/${archive}"
-fetch "${base}/SHA256SUMS.txt"
-expected=$(awk -v name="$archive" '$2 == name {print $1}' SHA256SUMS.txt)
-[ -n "$expected" ] && [ "$expected" = "$(sha256 -q "$archive")" ] || exit 1
-mkdir makemkv-tui-release
-tar -xzf "$archive" -C makemkv-tui-release
-./makemkv-tui-release/makemkv-tui --version
-mkdir -p "$HOME/.local/bin"
-install -m 755 makemkv-tui-release/makemkv-tui "$HOME/.local/bin/makemkv-tui"
-```
-
-Add $HOME/.local/bin to PATH if needed. Install the external engine separately;
-the FreeBSD multimedia/makemkv port has its own license and Linux compatibility
-requirements. The frontend is a native FreeBSD executable. Check makemkvcon --help
-outside the TUI first. Preserve the included docs/license directory.
-
-### Linux and macOS
-
-Download the matching archive plus SHA256SUMS.txt from the actual release.
-On Linux verify with `sha256sum --check --ignore-missing SHA256SUMS.txt`. On macOS,
-compare `shasum -a 256 ARCHIVE` with its exact filename entry. Extract into a new
-folder, run `./makemkv-tui --version`, then install it on PATH. macOS binaries
-are not Developer ID signed/notarized; local OS security policy may require review.
-Install MakeMKV separately using its [official instructions](https://www.makemkv.com/download/).
-
-### Windows (PowerShell)
-
-```powershell
-$Version = 'v0.2.0'
-$Archive = "makemkv-tui-$Version-windows-amd64.zip"
-$Base = "https://github.com/madarlevi/makemkv-tui/releases/download/$Version"
-Invoke-WebRequest "$Base/$Archive" -OutFile $Archive
-Invoke-WebRequest "$Base/SHA256SUMS.txt" -OutFile SHA256SUMS.txt
-$Pattern = '^[a-f0-9]{64}  ' + [regex]::Escape($Archive) + '$'
-$Lines = @(Get-Content SHA256SUMS.txt | Where-Object { $_ -match $Pattern })
-if ($Lines.Count -ne 1) { throw 'Missing or duplicate checksum entry' }
-$Expected = $Lines[0].Split(' ')[0]
-if ((Get-FileHash $Archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Expected) { throw 'Checksum mismatch' }
-Expand-Archive $Archive -DestinationPath makemkv-tui-release
-.\makemkv-tui-release\makemkv-tui.exe --version
-```
-
-Add the frontend folder and the separately installed makemkvcon.exe folder to PATH.
-Use a fresh extraction folder; unsigned Windows binaries may receive OS warnings.
-
-### Source builds and go install
-
-Go 1.25 is the minimum application API level. Use the compiler pinned in
-[.go-version](.go-version), currently **1.26.10**, for release reproduction.
-
-```sh
-git clone https://github.com/madarlevi/makemkv-tui.git
-cd makemkv-tui
-git checkout v0.2.0  # after the tag exists
-CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -ldflags "-X main.version=v0.2.0" -o makemkv-tui ./cmd/makemkv-tui
-./makemkv-tui --version
-```
-
-PowerShell: set `$env:CGO_ENABLED='0'` and use `go build` with the same flags and
-`-o makemkv-tui.exe`. For complete version/commit metadata use tools/release as
-shown in [the release guide](docs/RELEASE.md).
-
-```sh
-go install github.com/madarlevi/makemkv-tui/cmd/makemkv-tui@latest
-```
-
-Add GOBIN or $(go env GOPATH)/bin to PATH. Module installations report their module
-version; an untagged development build can say dev. Release executables must report
-their exact tag. `makemkv-tui version --json` also shows the embedded identity.
-
-### Package managers
-
-FreeBSD Ports, WinGet, Scoop, Debian/Ubuntu, AUR and Homebrew definitions use a
-[two-stage process](packaging/README.md): templates before release, then a read-only
-finalizer that fetches the actual published assets/source and verifies real hashes.
-No guessed v0.2.0 checksum or submission-ready download is committed in advance.
-No official package-manager acceptance or published personal tap/bucket is claimed.
 
 ## Quick start
 
@@ -310,6 +278,88 @@ retain their [licenses and notices](THIRD_PARTY.md). **MakeMKV has separate
 licensing and usage requirements.** An open-source frontend does not make the
 engine permanently free. No proprietary MakeMKV binaries, source components,
 registration keys or beta keys are bundled. MKVToolNix is also installed separately.
+
+## Verifying release downloads
+
+Every release publishes `SHA256SUMS.txt` next to the archives. Each archive
+contains the frontend, README, MIT LICENSE, third-party notices and
+BUILDINFO.json; keep the notices when redistributing. MakeMKV is never bundled.
+
+### FreeBSD
+
+```sh
+version=v0.2.0
+archive=makemkv-tui-${version}-freebsd-amd64.tar.gz
+base=https://github.com/madarlevi/makemkv-tui/releases/download/${version}
+fetch "${base}/${archive}"
+fetch "${base}/SHA256SUMS.txt"
+expected=$(awk -v name="$archive" '$2 == name {print $1}' SHA256SUMS.txt)
+[ -n "$expected" ] && [ "$expected" = "$(sha256 -q "$archive")" ] || exit 1
+mkdir makemkv-tui-release
+tar -xzf "$archive" -C makemkv-tui-release
+./makemkv-tui-release/makemkv-tui --version
+mkdir -p "$HOME/.local/bin"
+install -m 755 makemkv-tui-release/makemkv-tui "$HOME/.local/bin/makemkv-tui"
+```
+
+Add $HOME/.local/bin to PATH if needed. Install the external engine separately;
+the FreeBSD multimedia/makemkv port has its own license and Linux compatibility
+requirements. The frontend is a native FreeBSD executable. Check makemkvcon --help
+outside the TUI first. Preserve the included docs/license directory.
+
+### Linux and macOS
+
+Download the matching archive plus SHA256SUMS.txt from the actual release.
+On Linux verify with `sha256sum --check --ignore-missing SHA256SUMS.txt`. On macOS,
+compare `shasum -a 256 ARCHIVE` with its exact filename entry. Extract into a new
+folder, run `./makemkv-tui --version`, then install it on PATH. macOS binaries
+are not Developer ID signed/notarized; local OS security policy may require review.
+Install MakeMKV separately using its [official instructions](https://www.makemkv.com/download/).
+
+### Windows (PowerShell)
+
+```powershell
+$Version = 'v0.2.0'
+$Archive = "makemkv-tui-$Version-windows-amd64.zip"
+$Base = "https://github.com/madarlevi/makemkv-tui/releases/download/$Version"
+Invoke-WebRequest "$Base/$Archive" -OutFile $Archive
+Invoke-WebRequest "$Base/SHA256SUMS.txt" -OutFile SHA256SUMS.txt
+$Pattern = '^[a-f0-9]{64}  ' + [regex]::Escape($Archive) + '$'
+$Lines = @(Get-Content SHA256SUMS.txt | Where-Object { $_ -match $Pattern })
+if ($Lines.Count -ne 1) { throw 'Missing or duplicate checksum entry' }
+$Expected = $Lines[0].Split(' ')[0]
+if ((Get-FileHash $Archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Expected) { throw 'Checksum mismatch' }
+Expand-Archive $Archive -DestinationPath makemkv-tui-release
+.\makemkv-tui-release\makemkv-tui.exe --version
+```
+
+Add the frontend folder and the separately installed makemkvcon.exe folder to PATH.
+Use a fresh extraction folder; unsigned Windows binaries may receive OS warnings.
+
+## Building from source
+
+Go 1.25 is the minimum application API level. Use the compiler pinned in
+[.go-version](.go-version), currently **1.26.10**, for release reproduction.
+
+```sh
+git clone https://github.com/madarlevi/makemkv-tui.git
+cd makemkv-tui
+git checkout v0.2.0
+CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -ldflags "-X main.version=v0.2.0" -o makemkv-tui ./cmd/makemkv-tui
+./makemkv-tui --version
+```
+
+PowerShell: set `$env:CGO_ENABLED='0'` and use `go build` with the same flags and
+`-o makemkv-tui.exe`. For complete version/commit metadata use tools/release as
+shown in [the release guide](docs/RELEASE.md).
+
+### Package manager recipes
+
+FreeBSD Ports, WinGet, Scoop, Debian/Ubuntu, AUR and Homebrew definitions use a
+[two-stage process](packaging/README.md): templates before release, then a read-only
+finalizer that fetches the actual published assets/source and verifies real hashes.
+No guessed v0.2.0 checksum or submission-ready download is committed in advance.
+No official package-manager acceptance or published personal tap/bucket is claimed.
 
 ## Development and contributing
 
