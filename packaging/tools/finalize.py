@@ -46,15 +46,25 @@ def json_get(url):
     return json.loads(fetch(url))
 
 
-def remote_commit(tag):
+def remote_tag_chain(tag):
+    """Return (commit, shas): the tagged commit and every object SHA on the way to it.
+
+    For an annotated tag, GitHub names the source tarball root after the tag
+    object, not the commit, so callers need both."""
     obj = json_get(API + "git/ref/tags/" + urllib.parse.quote(tag, safe=""))["object"]
+    shas = []
     for _ in range(8):
+        shas.append(obj["sha"])
         if obj["type"] == "commit" and release.COMMIT.fullmatch(obj["sha"]):
-            return obj["sha"]
+            return obj["sha"], shas
         if obj["type"] != "tag":
             break
         obj = json_get(API + "git/tags/" + obj["sha"])["object"]
     raise ValueError("tag does not resolve to a commit")
+
+
+def remote_commit(tag):
+    return remote_tag_chain(tag)[0]
 
 
 def download(url, filename, cache, sha=None, size=None):
@@ -106,7 +116,7 @@ def collect(tag, cache):
     info = json_get(API + "releases/tags/" + urllib.parse.quote(tag, safe=""))
     if info["tag_name"] != tag or info["draft"] or info["prerelease"]:
         raise ValueError("release must exist, be public, complete and non-prerelease")
-    commit = remote_commit(tag)
+    commit, tag_shas = remote_tag_chain(tag)
     wanted = set(release.names(tag)) | {release.CHECKSUMS}
     assets = {}
     for asset in info["assets"]:
@@ -135,7 +145,7 @@ def collect(tag, cache):
     with tarfile.open(fileobj=io.BytesIO(source_data), mode="r:gz") as archive:
         first = archive.getmembers()[0]
         source_root = first.name.split("/")[0]
-    if not re.fullmatch("madarlevi-makemkv-tui-" + commit[:7] + "[0-9a-f]*", source_root):
+    if not any(re.fullmatch("madarlevi-makemkv-tui-" + sha[:7] + "[0-9a-f]*", source_root) for sha in tag_shas):
         raise ValueError("source archive root does not identify the tagged commit")
     files = core.source_files(source_data, source_root)
     if not files["go.mod"].startswith(b"module github.com/madarlevi/makemkv-tui\n"):
